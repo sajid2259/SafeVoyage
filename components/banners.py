@@ -243,12 +243,11 @@ def _departure_board(draw, x, y, bw, bh):
 
 def _terminal_canopy(draw, x, y, w, h):
     """Colourful bus-terminal canopy with support pillars."""
-    draw.rectangle([x, y + h * 0.35, x + w, y + h], fill='#1E293B')
+    draw.rectangle([x, y + int(h * 0.35), x + w, y + h], fill='#1E293B')
     for i in range(5):
         px = x + int(w * (0.08 + i * 0.21))
-        draw.rectangle([px, y + h * 0.35, px + 8, y + h], fill='#475569')
+        draw.rectangle([px, y + int(h * 0.35), px + 8, y + h], fill='#475569')
     for i in range(6):
-        sx = x + int(w * (i / 5) * w * 0.95 / w) if w else x
         sx = x + int(i * w / 5)
         shade = _lerp((14, 116, 144), (8, 145, 178), i / 5)
         draw.rectangle([sx, y, sx + int(w / 5) + 2, y + int(h * 0.38)], fill=shade)

@@ -76,9 +76,9 @@ def immersive_page(parent, banner_name, title, subtitle=None, width=880, min_hei
     canvas.create_image(0, 0, anchor='nw', image=photo, tags='bg')
     canvas.image = photo
 
-    backdrop = tk.Frame(canvas, bg=theme.IMMERSIVE_BACKDROP, highlightthickness=0, bd=0)
+    backdrop = tk.Frame(canvas, bg=theme.IMMERSIVE_BORDER, highlightthickness=0, bd=0)
     body = tk.Frame(backdrop, bg=theme.IMMERSIVE_BACKDROP, highlightthickness=0, bd=0)
-    body.pack(fill='both', expand=True, padx=4, pady=4)
+    body.pack(fill='both', expand=True, padx=1, pady=1)
 
     body_y = int(min_height * 0.34)
     backdrop_window = canvas.create_window(16, body_y, window=backdrop, anchor='nw',
