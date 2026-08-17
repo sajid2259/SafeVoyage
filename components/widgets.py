@@ -39,6 +39,20 @@ def stat_card(parent, icon, label, value, accent=None):
     return outer
 
 
+def _load_banner_image(name, w, h, title=None, subtitle=None):
+    path = get_banner(name, w, h, title=title, subtitle=subtitle)
+    return Image.open(path).copy()
+
+
+def _scaled_photo(img, w, h):
+    if w <= 1 or h <= 1:
+        w, h = max(w, 1), max(h, 1)
+    resample = getattr(Image, 'Resampling', Image).LANCZOS
+    scaled = img.resize((w, h), resample)
+    photo = ImageTk.PhotoImage(scaled)
+    return photo, scaled
+
+
 def _photo(name, w, h, title=None, subtitle=None):
     path = get_banner(name, w, h, title=title, subtitle=subtitle)
     img = Image.open(path)
@@ -74,25 +88,45 @@ def immersive_page(parent, banner_name, title, subtitle=None, width=880, min_hei
     container = tk.Frame(parent, bg=theme.TEAL_DARK, highlightthickness=0, bd=0)
     container.pack(fill='both', expand=True)
 
-    photo = _photo(banner_name, width, min_height, title=title, subtitle=subtitle)
+    base_image = _load_banner_image(banner_name, width, min_height, title=title, subtitle=subtitle)
 
     canvas = tk.Canvas(container, highlightthickness=0, bd=0, bg='#0F172A')
     canvas.pack(fill='both', expand=True)
-    canvas.create_image(0, 0, anchor='nw', image=photo, tags='bg')
-    canvas.image = photo
 
     backdrop = tk.Frame(canvas, bg=border_color, highlightthickness=0, bd=0)
     body = tk.Frame(backdrop, bg=backdrop_bg, highlightthickness=0, bd=0)
     body.pack(fill='both', expand=True, padx=1, pady=1)
 
-    body_y = int(min_height * 0.34)
-    backdrop_window = canvas.create_window(16, body_y, window=backdrop, anchor='nw',
-                                           width=max(340, width - 32))
+    state = {'bg_id': None, 'backdrop_id': None, 'last_size': (0, 0), 'source': base_image}
 
     def _resize(event):
-        canvas.coords('bg', 0, 0)
-        new_w = max(340, event.width - 32)
-        canvas.itemconfig(backdrop_window, width=new_w)
+        cw, ch = max(event.width, 1), max(event.height, 1)
+        if (cw, ch) == state['last_size']:
+            return
+        state['last_size'] = (cw, ch)
+
+        src = state['source']
+        if cw > src.width + 80 or ch > src.height + 80:
+            src = _load_banner_image(banner_name, cw, ch, title=title, subtitle=subtitle)
+            state['source'] = src
+
+        photo, _ = _scaled_photo(src, cw, ch)
+        if state['bg_id'] is None:
+            state['bg_id'] = canvas.create_image(0, 0, anchor='nw', image=photo, tags='bg')
+        else:
+            canvas.itemconfig(state['bg_id'], image=photo)
+        canvas.image = photo
+
+        body_y = int(ch * 0.34)
+        panel_w = max(340, cw - 32)
+        if state['backdrop_id'] is None:
+            state['backdrop_id'] = canvas.create_window(
+                16, body_y, window=backdrop, anchor='nw', width=panel_w)
+        else:
+            canvas.coords(state['backdrop_id'], 16, body_y)
+            canvas.itemconfig(state['backdrop_id'], width=panel_w)
+
+        canvas.tag_lower('bg')
 
     canvas.bind('<Configure>', _resize)
     container.body = body
