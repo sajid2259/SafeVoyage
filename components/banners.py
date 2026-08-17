@@ -13,9 +13,14 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+ASSETS_DIR = BASE_DIR / 'assets'
 CACHE_DIR = BASE_DIR / 'generated' / 'banners'
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
-BANNER_VERSION = 4  # bump when scene art changes to invalidate cached PNGs
+BANNER_VERSION = 5  # bump when scene art changes to invalidate cached PNGs
+
+PHOTO_BACKGROUNDS = {
+    'bus_page': ASSETS_DIR / 'backgrounds' / 'bus_interior.png',
+}
 
 PALETTES = {
     'ocean':   [(6, 78, 89), (14, 116, 144), (56, 189, 218)],
@@ -627,6 +632,48 @@ def _create_booking_explore_scene(draw, w, h):
     draw.rectangle([beach_x, int(h * 0.56), w - 4, int(h * 0.59)], fill=(56, 189, 248))
 
 
+def _fit_cover(img, w, h):
+    """Scale and crop an image to completely fill a target area (no letterboxing)."""
+    iw, ih = img.size
+    scale = max(w / iw, h / ih)
+    nw, nh = int(iw * scale), int(ih * scale)
+    resample = getattr(Image, 'Resampling', Image).LANCZOS
+    resized = img.resize((nw, nh), resample)
+    left = max(0, (nw - w) // 2)
+    top = max(0, (nh - h) // 2)
+    return resized.crop((left, top, left + w, top + h))
+
+
+def _build_from_photo(name, w, h):
+    """Build a full-screen background from a bundled photograph."""
+    path = PHOTO_BACKGROUNDS.get(name)
+    if not path or not path.exists():
+        return None
+    img = Image.open(path).convert('RGB')
+    img = _fit_cover(img, w, h)
+    if name == 'bus_page':
+        img = _full_page_scrim(img, top=150, bottom=240)
+    return img
+
+
+def is_photo_background(name):
+    path = PHOTO_BACKGROUNDS.get(name)
+    return bool(path and path.exists())
+
+
+def render_immersive_background(name, w, h, title=None, subtitle=None):
+    """Return a PIL image sized for the viewport, using photos when available."""
+    w, h = max(w, 1), max(h, 1)
+    if is_photo_background(name):
+        img = _build_from_photo(name, w, h)
+        if img and title:
+            img = _draw_page_title(img, title, subtitle)
+        if img:
+            return img
+    path = get_banner(name, w, h, title=title, subtitle=subtitle)
+    return Image.open(path).copy()
+
+
 def _cache_path(name, w, h):
     return CACHE_DIR / f'v{BANNER_VERSION}_{name}_{w}x{h}.png'
 
@@ -654,11 +701,13 @@ def _build(name, w, h):
         img = _overlay_scrim(img, 70)
 
     elif name == 'bus_page':
-        img = _vertical_gradient(w, h, [(15, 23, 42), (30, 64, 175), (14, 116, 144),
-                                        (56, 189, 248), (186, 230, 253)])
-        d = ImageDraw.Draw(img)
-        _bus_interior_scene(d, w, h)
-        img = _full_page_scrim(img, top=140, bottom=230)
+        img = _build_from_photo(name, w, h)
+        if img is None:
+            img = _vertical_gradient(w, h, [(15, 23, 42), (30, 64, 175), (14, 116, 144),
+                                            (56, 189, 248), (186, 230, 253)])
+            d = ImageDraw.Draw(img)
+            _bus_interior_scene(d, w, h)
+            img = _full_page_scrim(img, top=140, bottom=230)
 
     elif name == 'bookings_page':
         img = _vertical_gradient(w, h, [(4, 47, 46), (6, 95, 70), (16, 185, 129),

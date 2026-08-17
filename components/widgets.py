@@ -9,7 +9,7 @@ from tkinter import ttk
 from PIL import Image, ImageTk
 
 from . import theme
-from .banners import get_banner
+from .banners import get_banner, is_photo_background, render_immersive_background
 
 
 def card(parent, padding=16, immersive=False, page_theme=None):
@@ -40,15 +40,18 @@ def stat_card(parent, icon, label, value, accent=None):
 
 
 def _load_banner_image(name, w, h, title=None, subtitle=None):
-    path = get_banner(name, w, h, title=title, subtitle=subtitle)
-    return Image.open(path).copy()
+    return render_immersive_background(name, w, h, title=title, subtitle=subtitle)
 
 
-def _scaled_photo(img, w, h):
+def _scaled_photo(img, w, h, cover=False):
     if w <= 1 or h <= 1:
         w, h = max(w, 1), max(h, 1)
     resample = getattr(Image, 'Resampling', Image).LANCZOS
-    scaled = img.resize((w, h), resample)
+    if cover:
+        from .banners import _fit_cover
+        scaled = _fit_cover(img, w, h)
+    else:
+        scaled = img.resize((w, h), resample)
     photo = ImageTk.PhotoImage(scaled)
     return photo, scaled
 
@@ -88,6 +91,7 @@ def immersive_page(parent, banner_name, title, subtitle=None, width=880, min_hei
     container = tk.Frame(parent, bg=theme.TEAL_DARK, highlightthickness=0, bd=0)
     container.pack(fill='both', expand=True)
 
+    use_photo = is_photo_background(banner_name)
     base_image = _load_banner_image(banner_name, width, min_height, title=title, subtitle=subtitle)
 
     canvas = tk.Canvas(container, highlightthickness=0, bd=0, bg='#0F172A')
@@ -105,10 +109,13 @@ def immersive_page(parent, banner_name, title, subtitle=None, width=880, min_hei
             return
         state['last_size'] = (cw, ch)
 
-        src = state['source']
-        if cw > src.width + 80 or ch > src.height + 80:
+        if use_photo:
             src = _load_banner_image(banner_name, cw, ch, title=title, subtitle=subtitle)
-            state['source'] = src
+        else:
+            src = state['source']
+            if cw > src.width + 80 or ch > src.height + 80:
+                src = _load_banner_image(banner_name, cw, ch, title=title, subtitle=subtitle)
+                state['source'] = src
 
         photo, _ = _scaled_photo(src, cw, ch)
         if state['bg_id'] is None:
