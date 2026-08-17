@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 BASE_DIR = Path(__file__).resolve().parent.parent
 CACHE_DIR = BASE_DIR / 'generated' / 'banners'
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
-BANNER_VERSION = 3  # bump when scene art changes to invalidate cached PNGs
+BANNER_VERSION = 4  # bump when scene art changes to invalidate cached PNGs
 
 PALETTES = {
     'ocean':   [(6, 78, 89), (14, 116, 144), (56, 189, 218)],
@@ -318,6 +318,15 @@ def _river_boat(draw, x, y, scale, hull='#92400E', sail='#FEF3C7'):
     draw.polygon([(x + 30 * s, y), (x + 55 * s, y + 18 * s), (x + 30 * s, y + 18 * s)], fill=sail)
 
 
+def _sun_rays(draw, cx, cy, r, color):
+    """Soft sunrise rays through a coach window."""
+    for i in range(8):
+        angle = i * math.pi / 4
+        ex = cx + r * 2.2 * math.cos(angle)
+        ey = cy + r * 2.2 * math.sin(angle)
+        draw.line([(cx, cy), (ex, ey)], fill=color, width=max(2, int(r * 0.15)))
+
+
 def _bus_interior_scene(draw, w, h):
     """Coach interior with aisle, seats, sleeping passengers, and a road journey view."""
     ceiling = int(h * 0.08)
@@ -339,6 +348,8 @@ def _bus_interior_scene(draw, w, h):
             t = (wy - window_top) / max(int(h * 0.16), 1)
             draw.line([(x0 + 6, wy), (x1 - 6, wy)], fill=_lerp(sky_top, sky_bot, t))
         _sun(draw, x0 + int(win_w * 0.72), window_top + int(h * 0.04), int(h * 0.035), (254, 240, 138))
+        _sun_rays(draw, x0 + int(win_w * 0.72), window_top + int(h * 0.04), int(h * 0.03),
+                  (254, 243, 199))
         win_left = x0 + 6
         base_y = int(h * 0.27)
         for i in range(5):
@@ -643,22 +654,25 @@ def _build(name, w, h):
         img = _overlay_scrim(img, 70)
 
     elif name == 'bus_page':
-        img = _vertical_gradient(w, h, [(15, 23, 42), (30, 58, 95), (14, 116, 144), (56, 189, 248), (148, 163, 184)])
+        img = _vertical_gradient(w, h, [(15, 23, 42), (30, 64, 175), (14, 116, 144),
+                                        (56, 189, 248), (186, 230, 253)])
         d = ImageDraw.Draw(img)
         _bus_interior_scene(d, w, h)
-        img = _full_page_scrim(img, top=130, bottom=220)
+        img = _full_page_scrim(img, top=140, bottom=230)
 
     elif name == 'bookings_page':
-        img = _vertical_gradient(w, h, [(6, 78, 59), (16, 120, 70), (52, 211, 153), (167, 243, 208), (236, 253, 245)])
+        img = _vertical_gradient(w, h, [(4, 47, 46), (6, 95, 70), (16, 185, 129),
+                                        (110, 231, 183), (209, 250, 229)])
         d = ImageDraw.Draw(img)
         _bookings_confirmation_scene(d, w, h)
-        img = _full_page_scrim(img, top=130, bottom=210)
+        img = _full_page_scrim(img, top=140, bottom=220)
 
     elif name == 'create_booking_page':
-        img = _vertical_gradient(w, h, [(30, 41, 91), (67, 56, 178), (14, 116, 144), (56, 189, 248), (251, 146, 60)])
+        img = _vertical_gradient(w, h, [(49, 46, 129), (109, 40, 217), (14, 116, 144),
+                                        (56, 189, 248), (251, 146, 60), (254, 215, 170)])
         d = ImageDraw.Draw(img)
         _create_booking_explore_scene(d, w, h)
-        img = _full_page_scrim(img, top=130, bottom=220)
+        img = _full_page_scrim(img, top=140, bottom=230)
 
     elif name == 'bus_hero':
         img = _vertical_gradient(w, h, PALETTES['dusk'])

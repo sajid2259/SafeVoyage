@@ -31,6 +31,31 @@ TEXT = '#0F172A'
 TEXT_MUTED = '#64748B'
 BORDER = '#E2E8F0'
 
+# Page-specific accent palettes for immersive screens
+PAGE_THEMES = {
+    'bus': {
+        'heading': '#1E40AF',
+        'heading_active': '#1E3A8A',
+        'accent': '#F97316',
+        'backdrop': '#F0F9FF',
+        'border': '#93C5FD',
+    },
+    'bookings': {
+        'heading': '#047857',
+        'heading_active': '#065F46',
+        'accent': '#FACC15',
+        'backdrop': '#F0FDF4',
+        'border': '#86EFAC',
+    },
+    'create_booking': {
+        'heading': '#6D28D9',
+        'heading_active': '#5B21B6',
+        'accent': '#F97316',
+        'backdrop': '#FAF5FF',
+        'border': '#C4B5FD',
+    },
+}
+
 FONT_FAMILY = 'Segoe UI'
 
 
@@ -111,6 +136,16 @@ def setup_style(root: tk.Tk) -> ttk.Style:
                      foreground='white', relief='flat', padding=(8, 6))
     style.map('Treeview.Heading', background=[('active', TEAL_DARK)])
     style.map('Treeview', background=[('selected', SKY_LIGHT)], foreground=[('selected', TEXT)])
+
+    for key, palette in PAGE_THEMES.items():
+        style_name = {
+            'bus': 'Bus',
+            'bookings': 'Bookings',
+            'create_booking': 'CreateBooking',
+        }[key] + '.Treeview.Heading'
+        style.configure(style_name, font=font(10, 'bold'), background=palette['heading'],
+                         foreground='white', relief='flat', padding=(8, 6))
+        style.map(style_name, background=[('active', palette['heading_active'])])
 
     style.configure('Card.TLabelframe', background=CARD_BG, borderwidth=1, relief='solid')
     style.configure('Card.TLabelframe.Label', background=CARD_BG, foreground=TEAL_DARK, font=font(10, 'bold'))

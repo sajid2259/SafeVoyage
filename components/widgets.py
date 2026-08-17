@@ -12,15 +12,15 @@ from . import theme
 from .banners import get_banner
 
 
-def card(parent, padding=16, immersive=False):
+def card(parent, padding=16, immersive=False, page_theme=None):
     """A bordered white 'card' panel. Add widgets with Card*/MutedCard styles
     directly inside so backgrounds line up."""
-    if immersive:
-        outer = tk.Frame(parent, bg=theme.IMMERSIVE_CARD_BG, highlightbackground=theme.IMMERSIVE_BORDER,
-                          highlightthickness=2, bd=0)
-    else:
-        outer = tk.Frame(parent, bg=theme.CARD_BG, highlightbackground=theme.BORDER,
-                          highlightthickness=1, bd=0)
+    palette = theme.PAGE_THEMES.get(page_theme, {}) if page_theme else {}
+    card_border = palette.get('border', theme.IMMERSIVE_BORDER) if immersive else theme.BORDER
+    card_bg = theme.IMMERSIVE_CARD_BG if immersive else theme.CARD_BG
+    thickness = 2 if immersive else 1
+    outer = tk.Frame(parent, bg=card_bg, highlightbackground=card_border,
+                      highlightthickness=thickness, bd=0)
     inner = ttk.Frame(outer, style='Card.TFrame', padding=padding)
     inner.pack(fill='both', expand=True)
     outer.inner = inner
@@ -64,8 +64,13 @@ def page_header(parent, banner_name, title, subtitle=None, icon='', width=880, h
     return wrap
 
 
-def immersive_page(parent, banner_name, title, subtitle=None, width=880, min_height=620):
+def immersive_page(parent, banner_name, title, subtitle=None, width=880, min_height=620,
+                   page_theme=None):
     """Full-page themed background with title baked into the image and a content overlay."""
+    palette = theme.PAGE_THEMES.get(page_theme, {})
+    backdrop_bg = palette.get('backdrop', theme.IMMERSIVE_BACKDROP)
+    border_color = palette.get('border', theme.IMMERSIVE_BORDER)
+
     container = tk.Frame(parent, bg=theme.TEAL_DARK, highlightthickness=0, bd=0)
     container.pack(fill='both', expand=True)
 
@@ -76,8 +81,8 @@ def immersive_page(parent, banner_name, title, subtitle=None, width=880, min_hei
     canvas.create_image(0, 0, anchor='nw', image=photo, tags='bg')
     canvas.image = photo
 
-    backdrop = tk.Frame(canvas, bg=theme.IMMERSIVE_BORDER, highlightthickness=0, bd=0)
-    body = tk.Frame(backdrop, bg=theme.IMMERSIVE_BACKDROP, highlightthickness=0, bd=0)
+    backdrop = tk.Frame(canvas, bg=border_color, highlightthickness=0, bd=0)
+    body = tk.Frame(backdrop, bg=backdrop_bg, highlightthickness=0, bd=0)
     body.pack(fill='both', expand=True, padx=1, pady=1)
 
     body_y = int(min_height * 0.34)
@@ -92,7 +97,9 @@ def immersive_page(parent, banner_name, title, subtitle=None, width=880, min_hei
     canvas.bind('<Configure>', _resize)
     container.body = body
     container.is_immersive = True
+    container.page_theme = page_theme
     body.is_immersive = True
+    body.page_theme = page_theme
     return container
 
 

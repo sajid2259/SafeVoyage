@@ -260,7 +260,7 @@ class SmartTourApp(tk.Tk):
         page = widgets.immersive_page(
             self.content, 'bus_page', 'Bus Schedules',
             'Book a comfortable coach to your next destination.',
-            width=w, min_height=h)
+            width=w, min_height=h, page_theme='bus')
         tree = self.make_tree(page.body, ('Brand', 'Model', 'Route', 'Departure', 'Arrival', 'Fare', 'Seats Free'))
         rows = fetch_all('''SELECT b.brand, b.bus_number model, s.origin||' -> '||s.destination route,
                                     s.departure_at, s.arrival_at, s.fare,
@@ -282,7 +282,7 @@ class SmartTourApp(tk.Tk):
         page = widgets.immersive_page(
             self.content, 'bookings_page', 'My Bookings',
             'Your confirmed trips, all in one place.',
-            width=w, min_height=h)
+            width=w, min_height=h, page_theme='bookings')
         tree = self.make_tree(page.body, ('ID', 'Type', 'Amount', 'Status', 'Booked At', 'Travel Date'))
         rows = fetch_all('SELECT id,booking_type,amount,status,booking_date,travel_date FROM bookings WHERE user_id=? ORDER BY id DESC',
                           (self.current_user['id'],))
@@ -295,13 +295,14 @@ class SmartTourApp(tk.Tk):
         page = widgets.immersive_page(
             self.content, 'create_booking_page', 'Create Booking',
             'Choose a package and confirm - your Bangladesh trip starts here.',
-            width=w, min_height=h)
+            width=w, min_height=h, page_theme='create_booking')
         packages = fetch_all('SELECT id,name,price FROM tour_packages ORDER BY name')
         if not packages:
             ttk.Label(page.body, text='No packages available.', style='Muted.TLabel').pack()
             return
 
-        form_card = widgets.card(page.body, padding=20, immersive=getattr(page.body, 'is_immersive', False))
+        form_card = widgets.card(page.body, padding=20, immersive=True,
+                                  page_theme=getattr(page.body, 'page_theme', None))
         form_card.pack(fill='x')
         form = form_card.inner
         ttk.Label(form, text='Booking Details', style='CardTitle.TLabel').grid(
@@ -354,15 +355,21 @@ class SmartTourApp(tk.Tk):
     # ------------------------------------------------------------------
     def make_tree(self, parent, columns):
         immersive = getattr(parent, 'is_immersive', False)
-        outer = widgets.card(parent, padding=10, immersive=immersive)
+        page_theme = getattr(parent, 'page_theme', None)
+        outer = widgets.card(parent, padding=10, immersive=immersive, page_theme=page_theme)
         outer.pack(fill='both', expand=True)
         frame = outer.inner
+        heading_style = {
+            'bus': 'Bus.Treeview.Heading',
+            'bookings': 'Bookings.Treeview.Heading',
+            'create_booking': 'CreateBooking.Treeview.Heading',
+        }.get(page_theme, 'Treeview.Heading')
         tree = ttk.Treeview(frame, columns=columns, show='headings', height=14)
         y = ttk.Scrollbar(frame, orient='vertical', command=tree.yview)
         x = ttk.Scrollbar(frame, orient='horizontal', command=tree.xview)
         tree.configure(yscrollcommand=y.set, xscrollcommand=x.set)
         for c in columns:
-            tree.heading(c, text=c)
+            tree.heading(c, text=c, style=heading_style)
             tree.column(c, width=140, anchor='w')
         tree.pack(side='left', fill='both', expand=True)
         y.pack(side='right', fill='y')
